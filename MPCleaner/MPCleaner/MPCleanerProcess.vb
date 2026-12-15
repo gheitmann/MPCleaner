@@ -3,7 +3,7 @@ Imports MediaPortal.GUI.Library
 Imports MediaPortal.Util
 
 Imports MyFilmsPlugin.DataBase
-Imports MyFilmsPlugin.MyFilms.Utils
+Imports MyFilmsPlugin.Utils
 
 Imports Microsoft.VisualBasic.FileIO
 
