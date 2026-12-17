@@ -69,6 +69,6 @@ python tools/package.py
 | Preflight, clean 1.39 x64 and x86 baseline | PASS, 1 payload file per target, 0 errors |
 | Client x64 | plugin DLL loaded and process plugin started, 0 log errors |
 | Client x86 | plugin DLL loaded and process plugin started |
-| Functional fixture | not yet authored (P3 pending) |
+| Functional fixture | PASS x64 and x86: Pictures thumb cleanup deletes an unreferenced thumb, log counter 41, 0 package errors |
 
 Origin and licence: see `NOTICE.md`.
