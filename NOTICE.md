@@ -13,17 +13,16 @@ MPCleaner for MediaPortal 1.39 is an unofficial community port of MPCleaner.
 
 ## Changes made for this port
 
-1. `MPCleaner.vbproj`: `System.Data.SQLite` HintPath points to the MediaPortal 1.39
-   program folder (1.0.117.0, x64) instead of the old x86 path; `MyFilms.dll`
-   reference points to `..\External\MyFilms.dll` (the MyFilms assembly that
-   LatestMediaHandler / FanartHandler also compile against) instead of the old
-   program path.
-2. `MPCleanerProcess.vb`: namespace import for the MyFilms XML settings helper
-   corrected to `MyFilmsPlugin.Utils` (the class lives there).
-3. Built against the MediaPortal 1.39 assemblies, .NET Framework 4.7.2 (from
-   VB.NET .NET 4.0), AnyCPU.
-4. New installer package (the repository has no xmp2): `tools/build_template.py`,
-   `MpeIndex`, `tools/package.py`.
+1. Project files and assembly metadata target MediaPortal 1.39 and .NET Framework
+   4.7.2, with `CompatibleVersion("1.39.0.0", "1.1.6.27644")`.
+2. Removed the compile-time `MyFilms` reference. The My Films cleaning path reads
+   `MyFilms.xml` with `MediaPortal.Profile.Settings` and parses the Ant Movie
+   Catalog XML with `DataSet.ReadXml`; the person list is still built and the
+   cleaning behaviour is retained.
+3. Two architecture-specific builds reference the `System.Data.SQLite` version
+   shipped by the matching 1.39 installation (1.0.117 x64, 1.0.118 x86).
+4. New installer package built with `tools/build_template.py`, `MpeIndex` and
+   `tools/package.py`; the previous source archive contained no xmp2.
 
 MediaPortal is a trademark of its respective owners. This port is not affiliated
 with or endorsed by the MediaPortal team.

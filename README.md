@@ -14,39 +14,61 @@ MPCleaner 1.1.0.16 (m3rcury, `github.com/m3rcury/MPCleaner`).
 
 | Item | Value |
 |---|---|
-| Version | **1.1.1.0** (upstream source 1.1.0.16; the extension page lists 1.1.0.22) |
-| Package | `dist/MPCleaner-1.1.1.0-MP139.mpe1` - 1 payload file, 106.8 KB |
-| Plugin | `%Plugins%\process\MPCleaner.dll` - AnyCPU, 176.640 B, .NET Framework 4.7.2 |
+| Version | **1.1.2.0** |
+| Package | `dist/MPCleaner-1.1.2.0-MP139.mpe1` - 2 architecture payload entries |
+| Plugin | `%Plugins%\Process\MPCleaner.dll` (x64 build selected on x64, x86 build on x86) |
 
-MPCleaner needs `System.Data.SQLite.dll` 1.0.117 (x64) from the MediaPortal 1.39
-program folder. For the x86 test client the matching x86 build of
-System.Data.SQLite 1.0.117 (NuGet, stub package) and `SQLite.Interop.dll` were
-used.
+The package carries two builds of the plugin. MediaPortal 1.39 ships
+`System.Data.SQLite` 1.0.117 on x64 and 1.0.118 on x86, so each build references
+the assembly version of its target installation. MpeCore chooses the file by
+process bitness (`PlatformTarget_x64` / `PlatformTarget_x86` file conditions).
 
 ## Changes made for the port
 
-- `MPCleaner.vbproj`: `System.Data.SQLite` reference -> 1.39 program folder
-  (1.0.117.0, x64); `MyFilms.dll` reference -> `..\External\MyFilms.dll` (as used
-  by the other 1.39 ports of the MediaPortal plug-in family).
-- `MPCleanerProcess.vb`: import for the MyFilms XML settings helper corrected to
-  `MyFilmsPlugin.Utils`.
-- Built against the MediaPortal 1.39 assemblies, .NET Framework 4.7.2, AnyCPU.
+- Rebuilt against the MediaPortal 1.39 assemblies, .NET Framework 4.7.2, with
+  `CompatibleVersion("1.39.0.0", "1.1.6.27644")`.
+- Removed the compile-time `MyFilms` assembly reference. The My Films cleaning
+  path reads `MyFilms.xml` through `MediaPortal.Profile.Settings` and parses the
+  configured Ant Movie Catalog XML with `DataSet.ReadXml`, so the feature remains
+  available without a fixed dependency on a specific MyFilms assembly.
+- Architecture-specific builds: x64 references `System.Data.SQLite` 1.0.117,
+  x86 references 1.0.118. Both are located through the `MpBaseDir` MSBuild
+  property; `_other/%Plugins%/Process/MPCleaner-x64.dll` and `MPCleaner-x86.dll`
+  are packaged for `%Plugins%\Process\MPCleaner.dll`.
 - New installer package built with `tools/build_template.py`, `MpeIndex`,
   `tools/package.py` (the repository has no xmp2): wizard sections, version
-  1.1.1.0, MediaPortal dependency 1.4.0.0 - 1.999 (warning only).
+  1.1.2.0, MediaPortal dependency 1.4.0.0 - 1.999 (warning only),
+  `Force to uninstall on update` = `no`.
+
+## Build and package
+
+Build the two variants against the 1.39 client folders:
+
+```powershell
+MSBuild .\MPCleaner\MPCleaner\MPCleaner.vbproj /t:Rebuild /p:Configuration=Release /p:Platform=x64 `
+  /p:MpBaseDir="C:\Program Files\Team MediaPortal\MediaPortal" `
+  /p:TargetFrameworkRootPath="<Microsoft.NETFramework.ReferenceAssemblies.net472>\build\"
+MSBuild .\MPCleaner\MPCleaner\MPCleaner.vbproj /t:Rebuild /p:Configuration=Release /p:Platform=x86 `
+  /p:MpBaseDir="<1.39 x86 client folder>" `
+  /p:TargetFrameworkRootPath="<Microsoft.NETFramework.ReferenceAssemblies.net472>\build\"
+```
+
+Copy the outputs to `_other/%Plugins%/Process/MPCleaner-x64.dll` and
+`MPCleaner-x86.dll`, then generate the package description and archive:
+
+```powershell
+python tools/build_template.py
+.\_incoming\mpe\MpeIndex.exe packaging/template.xml packaging/indexed.xml
+python tools/package.py
+```
 
 ## Verification
 
 | Check | Result |
 |---|---|
-| Build x64 / x86 against 1.39 | Release build, 0 errors (MSBuild, Build Tools 18) |
-| Client x64 | `Plugin: '...\MPCleaner.dll' / Version: 1.1.0.16`, `Begin starting 'MPCleaner.MPCleaner.MPCleaner'`, no errors |
-| Client x86 | same, no errors |
-| Package install (x64) | 2 files written; plugin loads and starts from the package |
-
-Note: the MyFilms database cleaner path uses `External\MyFilms.dll`, which is
-x86-only; on the x64 client this optional path is wrapped in Try/Catch upstream
-and is skipped there (the native TV-Series / Moving Pictures / SQLite cleaning
-paths are unaffected).
+| Preflight, clean 1.39 x64 and x86 baseline | PASS, 1 payload file per target, 0 errors |
+| Client x64 | plugin DLL loaded and process plugin started, 0 log errors |
+| Client x86 | plugin DLL loaded and process plugin started |
+| Functional fixture | not yet authored (P3 pending) |
 
 Origin and licence: see `NOTICE.md`.

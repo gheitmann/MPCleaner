@@ -2,9 +2,6 @@
 Imports MediaPortal.GUI.Library
 Imports MediaPortal.Util
 
-Imports MyFilmsPlugin.DataBase
-Imports MyFilmsPlugin.Utils
-
 Imports Microsoft.VisualBasic.FileIO
 
 Imports System.IO
@@ -520,51 +517,56 @@ Public Class MPCleanerProcess
 
         If Not IO.File.Exists(Config.GetFile(Config.Dir.Config, "MyFilms.xml")) Then Return personlist
 
-        Dim x As Integer = -1
         Dim y As Integer
         Dim persons As Array
-        Dim dataExport As AntMovieCatalog = New AntMovieCatalog()
 
-        If personlist IsNot Nothing Then x = personlist.Count - 1
+        If personlist Is Nothing Then personlist = New SortedList()
 
-        Using XmlConfig As XmlSettings = New XmlSettings(Config.GetFile(Config.Dir.Config, "MyFilms.xml"))
+        Using XmlConfig As MediaPortal.Profile.Settings = New MediaPortal.Profile.Settings(Config.GetFile(Config.Dir.Config, "MyFilms.xml"))
 
-            Dim MesFilms_nb_config As Integer = XmlConfig.ReadXmlConfig("MyFilms", "MyFilms", "NbConfig", -1)
+            Dim MesFilms_nb_config As Integer = -1
+            Integer.TryParse(XmlConfig.GetValueAsString("MyFilms", "NbConfig", "-1"), MesFilms_nb_config)
             Dim mf_configs As ArrayList = New ArrayList()
 
             For i As Integer = 0 To MesFilms_nb_config
-                mf_configs.Add(XmlConfig.ReadXmlConfig("MyFilms", "MyFilms", "ConfigName" & i.ToString, String.Empty))
+                mf_configs.Add(XmlConfig.GetValueAsString("MyFilms", "ConfigName" & i.ToString, String.Empty))
             Next
 
             For Each mf_config As String In mf_configs
 
-                Dim Catalog As String = XmlConfig.ReadXmlConfig("MyFilms", mf_config, "AntCatalog", String.Empty)
+                Dim Catalog As String = XmlConfig.GetValueAsString(mf_config, "AntCatalog", String.Empty)
 
                 If IO.File.Exists(Catalog) Then
 
+                    Dim dataExport As New DataSet()
                     dataExport.ReadXml(Catalog)
 
-                    Dim mfmovies As DataRow() = dataExport.Tables("Movie").Select
+                    If dataExport.Tables.Contains("Movie") Then
+                        Dim movieTable As DataTable = dataExport.Tables("Movie")
+                        Dim mfmovies As DataRow() = movieTable.Select
 
-                    For Each movie As DataRow In mfmovies
+                        For Each movie As DataRow In mfmovies
 
-                        If Not IsDBNull(movie("Persons")) Then
+                            If movieTable.Columns.Contains("Persons") AndAlso Not IsDBNull(movie("Persons")) Then
 
-                            If Not movie(("Persons")) = String.Empty Then
+                                If Not movie(("Persons")) = String.Empty Then
 
-                                persons = Split(movie(("Persons")), ",")
+                                    persons = Split(movie(("Persons")), ",")
 
-                                For y = 0 To UBound(persons)
+                                    For y = 0 To UBound(persons)
 
-                                    If Not String.IsNullOrEmpty(Trim(persons(y))) Then
-                                        If Not personlist.ContainsKey(persons(y)) Then personlist.Add(persons(y), movie("IMDB_id"))
-                                    End If
+                                        If Not String.IsNullOrEmpty(Trim(persons(y))) Then
+                                            Dim imdb As Object = Nothing
+                                            If movieTable.Columns.Contains("IMDB_id") AndAlso Not IsDBNull(movie("IMDB_id")) Then imdb = movie("IMDB_id")
+                                            If Not personlist.ContainsKey(persons(y)) Then personlist.Add(persons(y), imdb)
+                                        End If
 
-                                Next
+                                    Next
 
+                                End If
                             End If
-                        End If
-                    Next
+                        Next
+                    End If
 
                 End If
 

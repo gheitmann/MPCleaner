@@ -12,7 +12,7 @@ OTHER = os.path.join(ROOT, "_other")
 SECTIONS = os.path.join(ROOT, "packaging", "sections.xml")
 OUT = os.path.join(ROOT, "packaging", "template.xml")
 NS = uuid.UUID("6e2b9c41-0d7a-4f53-8b16-5a9d3e7c2f08")
-VERSION = (1, 1, 1, 0)
+VERSION = (1, 1, 2, 0)
 
 
 def relpath(path):
@@ -43,21 +43,29 @@ def main():
         for name in sorted(names):
             full = os.path.join(dirpath, name)
             dest = os.path.relpath(full, OTHER).replace(os.sep, "\\")
-            files.append((relpath(full), dest))
-    files.sort(key=lambda f: f[1].lower())
+            condition = "None"
+            lower = name.lower()
+            if lower == "mpcleaner-x64.dll":
+                dest = r"%Plugins%\Process\MPCleaner.dll"
+                condition = "PlatformTarget_x64"
+            elif lower == "mpcleaner-x86.dll":
+                dest = r"%Plugins%\Process\MPCleaner.dll"
+                condition = "PlatformTarget_x86"
+            files.append((relpath(full), dest, condition))
+    files.sort(key=lambda f: (f[1].lower(), f[2].lower()))
 
     root = ET.Element("PackageClass")
     ET.SubElement(root, "Version").text = "2.0"
 
     deps = ET.SubElement(ET.SubElement(root, "Dependencies"), "Items")
-    msg = "MPCleaner 1.1.1 targets MediaPortal 1.39. Other MP1 releases are unverified."
+    msg = "MPCleaner 1.1.2 targets MediaPortal 1.39. Other MP1 releases are unverified."
     dependency(deps, "MediaPortal", (1, 4, 0, 0), (1, 999, 999, 999), True, msg)
     dependency(deps, "Installer", (1, 4, 0, 0), (1, 999, 999, 999), True, msg)
 
     root.append(copy.deepcopy(ET.parse(SECTIONS).getroot()))
 
     general = ET.SubElement(root, "GeneralInfo")
-    ET.SubElement(general, "Name").text = "MPCleaner 1.1.1 (MP 1.39)"
+    ET.SubElement(general, "Name").text = "MPCleaner 1.1.2 (MP 1.39)"
     ET.SubElement(general, "Id").text = str(NS)
     ET.SubElement(general, "Author").text = "m3rcury; 1.39 port by gheitmann"
     ET.SubElement(general, "HomePage").text = "https://github.com/gheitmann/MPCleaner"
@@ -70,14 +78,14 @@ def main():
         "genres, ...), compacts the SQLite files and deletes old backup files. Process plugin "
         "with a settings form. Unofficial MediaPortal 1.39 port.")
     ET.SubElement(general, "VersionDescription").text = (
-        "1.1.1: MediaPortal 1.39 port of MPCleaner 1.1.0.16 (m3rcury). Compiled against the 1.39 "
-        "assemblies, .NET Framework 4.7.2, AnyCPU. The project references System.Data.SQLite from "
-        "the 1.39 program folder (1.0.117.0) and the MyFilms assembly for the My Films database "
-        "cleaner (namespace fixed to MyFilmsPlugin.Utils.XmlSettings). Verified in the 1.39 x64 "
-        "and x86 clients: process plugin Version 1.1.0.16 loads and starts without errors.")
+        "1.1.2: Removes the MyFilms assembly reference; MyFilms settings and Ant catalogs "
+        "are read directly from MyFilms.xml and the catalog XML. Ships architecture-specific "
+        "builds because MediaPortal 1.39 includes System.Data.SQLite 1.0.117 on x64 and "
+        "1.0.118 on x86. Compiled against the 1.39 assemblies, .NET Framework 4.7.2, with "
+        "CompatibleVersion 1.39.0.0.")
     ET.SubElement(general, "DevelopmentStatus").text = "Stable"
     ET.SubElement(general, "OnlineLocation")
-    ET.SubElement(general, "ReleaseDate").text = "2026-12-15T00:00:00"
+    ET.SubElement(general, "ReleaseDate").text = "2026-12-17T00:00:00"
     ET.SubElement(general, "Tags").text = "mpcleaner,database,sqlite,maintenance"
     ET.SubElement(general, "Location")
     ET.SubElement(general, "PlatformCompatibility").text = "AnyCPU"
@@ -99,10 +107,10 @@ def main():
     ET.SubElement(group, "DefaulChecked").text = "true"
     ET.SubElement(group, "Description").text = "MPCleaner process plugin"
     file_items = ET.SubElement(ET.SubElement(group, "Files"), "Items")
-    for local, destination in files:
+    for local, destination, condition in files:
         name = os.path.basename(local)
         item = ET.SubElement(file_items, "FileItem", InstallType="CopyFile",
-                             SystemFile="false", Modified="true")
+                             SystemFile="false", Modified="true", Condition=condition)
         ET.SubElement(item, "Param1")
         ET.SubElement(item, "UpdateOption").text = "AlwaysOverwrite"
         ET.SubElement(item, "LocalFileName").text = local
