@@ -1,5 +1,13 @@
 # MPCleaner for MediaPortal 1.39
 
+## Original project
+
+- Original repository: https://github.com/m3rcury/MPCleaner
+- Original author(s): m3rcury
+- Licence: No licence file in the repository; all rights remain with the author.
+- This repository is an unofficial MediaPortal 1.39 port maintained by the
+  Mediaportal-Plugin-Team. All credit for the original work remains with its authors.
+
 MPCleaner is a MediaPortal process plugin that cleans and maintains the
 MediaPortal databases (MP-TVSeries, Moving Pictures, My Films, music, pictures
 and video databases): it removes orphaned entries (persons, actors, genres, ...),
